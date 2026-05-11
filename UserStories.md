@@ -101,7 +101,7 @@ person A wants to trade item 1 for person B's item 2
 12. person B marks trade as complete
 [trade status: complete]
 
-13. move item 2 to person A's inventory
+13. move item 2 to person A's inventory 
 14. move item 1 to person B's inventory
 15. move trade to trade archive
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TradeHub.Api.Models;
 using TradeHub.Api.Models.DTOs;
 using TradeHub.Api.Services.Interfaces;
 
@@ -35,7 +36,7 @@ namespace TradeHub.Api.Controllers
         // GET: api/offers/trade/{tradeId}
         // Get all offers for a specific trade
         [HttpGet("trade/{tradeId}")]
-        public async Task<ActionResult<IEnumerable<OfferDTO>>> GetAllOffersInTrade(int tradeId)
+        public async Task<ActionResult<IEnumerable<Offer>>> GetAllOffersInTrade(int tradeId)
         {
             var offers = await _offerService.GetAllOffersInTradeAsync(tradeId);
             return Ok(offers);
@@ -44,7 +45,7 @@ namespace TradeHub.Api.Controllers
         // GET: api/offers/{offerId}
         // Get details of a specific offer
         [HttpGet("{offerId}")]
-        public async Task<ActionResult<OfferDTO>> GetOffer(int offerId)
+        public async Task<ActionResult<Offer>> GetOffer(int offerId)
         {
             var offer = await _offerService.GetOfferAsync(offerId);
             if (offer == null)
@@ -56,7 +57,7 @@ namespace TradeHub.Api.Controllers
         // GET: api/offers/received/{userId}
         // Get all offers received by a user
         [HttpGet("received/{userId}")]
-        public async Task<ActionResult<IEnumerable<OfferDTO>>> GetReceivedOffers(long userId)
+        public async Task<ActionResult<IEnumerable<ReceivedOfferDTO>>> GetReceivedOffers(long userId)
         {
             var offers = await _offerService.GetReceivedOffersAsync(userId);
             return Ok(offers);

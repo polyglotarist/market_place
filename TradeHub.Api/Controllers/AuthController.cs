@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TradeHub.Api.Models;
@@ -76,6 +77,7 @@ public class AuthController(
         return Ok(new { message = "User registered successfully" });
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("register/Admin")]
     public async Task<IActionResult> RegisterAdmin([FromBody] RegisterUserDTO dto)
     {

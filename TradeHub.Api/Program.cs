@@ -1,6 +1,5 @@
 using System.Text;
 using DotNetEnv;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +76,17 @@ public class Program
                     ValidAudience = jwtSettings["Audience"],
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
                 };
+            })
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "tradehub_auth";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Strict;
+                options.LoginPath = "/login";
+                options.AccessDeniedPath = "/forbidden";
+                options.SlidingExpiration = true;
+                options.ExpireTimeSpan = TimeSpan.FromHours(8);
             });
 
         builder
@@ -113,20 +123,6 @@ public class Program
         builder.Services.AddScoped<IUserService, UserService>();
         builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 
-        // Cookie auth
-        builder
-            .Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(options =>
-            {
-                options.Cookie.Name = "tradehub_auth";
-                options.Cookie.HttpOnly = true;
-                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-                options.Cookie.SameSite = SameSiteMode.Strict;
-                options.LoginPath = "/login";
-                options.AccessDeniedPath = "/forbidden";
-                options.SlidingExpiration = true;
-                options.ExpireTimeSpan = TimeSpan.FromHours(8);
-            });
 
         // Authorization
         builder.Services.AddAuthorization(options =>
@@ -135,34 +131,22 @@ public class Program
         });
 
         // CORS
-        builder.Services.AddCors(o =>
-            o.AddDefaultPolicy(p =>
-                p.WithOrigins("http://localhost:5173", "http://localhost:3000")
-                    .AllowAnyHeader()
-                    .AllowAnyMethod()
-                    .AllowCredentials()
-            )
-        );
-
-        // ---------- DI registrations ----------
-        // Identity password hasher (generic)
-        builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-
-        // Add CORS
         builder.Services.AddCors(options =>
         {
             options.AddPolicy(
                 "AllowReactApp",
                 policy =>
-                {
                     policy
-                        .WithOrigins("http://localhost:5173")
+                        .WithOrigins("http://localhost:5173", "http://localhost:3000")
                         .AllowAnyHeader()
                         .AllowAnyMethod()
-                        .AllowCredentials();
-                }
+                        .AllowCredentials()
             );
         });
+
+        // ---------- DI registrations ----------
+        // Identity password hasher (generic)
+        builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
         Log.Logger = new LoggerConfiguration()
             .ReadFrom.Configuration(builder.Configuration)
@@ -176,8 +160,7 @@ public class Program
 
         if (app.Environment.IsDevelopment())
         {
-            // seed demo items
-            await SeedDemoItemsAsync(app.Services, true);
+            await SeedDemoItemsAsync(app.Services, false);
         }
 
         app.UseMiddleware<GlobalExceptionHandler>();

@@ -5,10 +5,13 @@ using TradeHub.Api.Services.Interfaces;
 
 namespace TradeHub.Api.Services;
 
-public class OfferService(IOfferRepository repository) : IOfferService
+public class OfferService(IOfferRepository repository, IOfferItemRepository offerItemRepository)
+    : IOfferService
 {
     private readonly IOfferRepository _repository =
         repository ?? throw new ArgumentNullException(nameof(repository));
+    private readonly IOfferItemRepository _offerItemRepository =
+        offerItemRepository ?? throw new ArgumentNullException(nameof(offerItemRepository));
 
     public async Task<IEnumerable<Offer>> GetAllOffersInTradeAsync(long tradeId)
     {
@@ -40,13 +43,29 @@ public class OfferService(IOfferRepository repository) : IOfferService
         return await _repository.GetReceivedOffersAsync(userId);
     }
 
-    public Task<OfferItemViewDto> AddItemToOfferAsync(long offerId, OfferItemCreateDto dto)
+    public async Task<OfferItemViewDto> AddItemToOfferAsync(long offerId, OfferItemCreateDto dto)
     {
-        throw new NotImplementedException();
+        var offerItem = await _offerItemRepository.AddItemToOfferAsync((int)offerId, dto);
+        return new OfferItemViewDto
+        {
+            Id = offerItem.Id,
+            ItemId = offerItem.ItemId,
+            ItemName = offerItem.Item?.Name ?? string.Empty,
+            Quantity = offerItem.Quantity,
+            Notes = offerItem.Notes,
+        };
     }
 
-    public Task<IEnumerable<OfferItemViewDto>> GetOfferItemsAsync(long offerId)
+    public async Task<IEnumerable<OfferItemViewDto>> GetOfferItemsAsync(long offerId)
     {
-        throw new NotImplementedException();
+        var items = await _offerItemRepository.GetItemsByOfferAsync((int)offerId);
+        return items.Select(oi => new OfferItemViewDto
+        {
+            Id = oi.Id,
+            ItemId = oi.ItemId,
+            ItemName = oi.Item?.Name ?? string.Empty,
+            Quantity = oi.Quantity,
+            Notes = oi.Notes,
+        });
     }
 }

@@ -1,118 +1,130 @@
-# Hedgehog Trade Hub
+# Market Place
 
-TradeHub is a sleek, intuitive platform designed to facilitate seamless peer-to-peer exchange of items. Whether you’re trading digital assets, collectibles, gaming items, or real-world goods, TradeHub offers a secure, user-friendly environment to negotiate, swap, and track trades. A user-friendly frontend written in Javascript with React allows for a easy and convenient user experience, while a controller-based API written in C# leveraging ASP.NET and EF Core running on a Kestrel server for full CRUD functionality. User data is stored in a SQL Server database in a Docker container, and user sessions are secured using JWTs and cookies for authorization and authentication. To start trading, users can create an account to create trades and add items to a trade, and when another user wants to trade for an item, they can create an offer and add their own items to it. As a bonus, users can choose to have the value of their item estimated by an LLM service, if they aren't sure of the exact value themselves.
+A peer-to-peer trading platform where users can list items, create trades, and make offers. Built with ASP.NET Core 9, Entity Framework Core, and SQL Server. Includes a React frontend and an optional LLM-based item value estimator.
 
-Now with 21% line coverage and 43% branch coverage!
+## Features
 
-## Progress Tracking
+- JWT + cookie authentication via ASP.NET Identity
+- Full CRUD for items, trades, and offers
+- Add items to offers; view received offers with item details
+- Admin role with user management endpoints
+- LLM value estimation for items (optional — requires OpenAI key)
+- Serilog structured logging
+- Swagger UI
+- Integration test suite with Moq and WebApplicationFactory
+- SQL Server via Docker; EF Core Code-First migrations
 
-https://github.com/orgs/250908-NET/projects/2
+## Tech Stack
 
-## Endpoints
+- **ASP.NET Core 9** — controller-based REST API
+- **Entity Framework Core 9** — SQL Server provider, Code-First migrations
+- **ASP.NET Identity** — user management and role-based auth
+- **JWT Bearer** — stateless authentication
+- **Serilog** — structured logging
+- **AutoMapper** — DTO mapping
+- **xUnit + Moq** — integration tests
+- **React** (frontend, in `Frontend/`)
 
-### Users
+## Prerequisites
 
-- [X] GET /users - get all users (admin only?)
-- [X] POST /users - create new user
-- [X] POST /login - log in
-- [ ] GET /users/me - get currently logged-in user(?)
-- [ ] PATCH /users/me - modify currently logged-in user(?)
-- [X] GET /users/{UserId} - get specific user
-- [X] PATCH /users/{UserId} - modify specific user
-- [X] DELETE /users/{UserId} - delete user
+- .NET 9 SDK
+- Docker (for SQL Server)
+- Node 18+ (for the React frontend)
+
+## Setup
+
+### 1. Start SQL Server
+
+```bash
+docker run -e "ACCEPT_EULA=Y" -e "SA_PASSWORD=YourPassword123!" \
+  -p 1433:1433 --name marketplace-sql -d mcr.microsoft.com/mssql/server:2022-latest
+```
+
+### 2. Configure environment
+
+Create a `.env` file in `TradeHub.Api/` (or set environment variables):
+
+```
+DB_CONNECTION_STRING=Server=localhost,1433;Database=TradeHubDb;User Id=sa;Password=YourPassword123!;TrustServerCertificate=True
+```
+
+Update `TradeHub.Api/appsettings.json` with JWT settings:
+
+```json
+"JwtSettings": {
+  "SecretKey": "your-secret-key-min-32-chars",
+  "Issuer": "TradeHub",
+  "Audience": "TradeHubClient"
+}
+```
+
+### 3. Run migrations and start the API
+
+```bash
+dotnet ef database update --project TradeHub.Api
+dotnet run --project TradeHub.Api
+# Swagger UI at https://localhost:7xxx/swagger
+```
+
+### 4. Start the frontend
+
+```bash
+cd Frontend
+npm install
+npm run dev
+# App at http://localhost:5173
+```
+
+## API Endpoints
+
+### Auth
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/auth/login` | Log in, receive JWT |
+| POST | `/auth/register/user` | Register a user account |
+| POST | `/auth/register/Admin` | Register an admin (requires Admin role) |
 
 ### Items
-
-- [X] GET /items - get all items (in active trades) (parameters as search terms)
-- [X] POST /items - create new item
-- [X] GET /items/{ItemId} - get specific item
-- [X] PATCH /items/{ItemId} - modify item
-- [X] DELETE /items/{ItemId} - delete item
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/items` | List items (pagination, filters, search) |
+| GET | `/items/{id}` | Get item by ID |
+| POST | `/items` | Create item |
+| PUT | `/items/{id}` | Update item |
+| DELETE | `/items/{id}` | Delete item |
 
 ### Trades
-
-- [X] GET /trades - get all trades (admin only?)
-- [X] POST /trades - create new trade
-- [X] GET /trades/{TradeId} - get info on specific trade
-- [X] DELETE /trades/{TradeId} - close trade
-- [X] POST /trades/{TradeId}/items - add items to trade
-- [X] DELETE /trades/{TradeId}/items/{ItemId} - remove item from trade
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/trades` | List all trades |
+| GET | `/trades/{id}` | Get trade by ID |
+| GET | `/trades/user/{userId}` | Get trades by user |
+| POST | `/trades` | Create trade |
+| PUT | `/trades/{id}` | Update trade |
+| DELETE | `/trades/{id}` | Delete trade |
 
 ### Offers
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/offers` | Create offer |
+| GET | `/offers/{id}` | Get offer |
+| GET | `/offers/trade/{tradeId}` | All offers in a trade |
+| GET | `/offers/received/{userId}` | Offers received by user |
+| POST | `/offers/{id}/items` | Add item to offer |
+| PUT | `/offers/{id}` | Update offer |
+| DELETE | `/offers/{id}` | Delete offer |
 
-- [X] GET /trades/{TradeId}/offers - get all offers
-- [X] POST /trades/{TradeId}/offers - create new offer
-- [X] GET /trades/{TradeId}/offers/{OfferId} - get info on specific offer (and all attached items?)
-- [X] POST /trades/{TradeId}/offers/{OfferId} - add items to offer
-- [X] DELETE /trades/{TradeId}/offers/{OfferId}/items/{ItemId} - delete specific item from offer
+### Admin
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/admin/users` | List all users |
+| GET | `/admin/users/{id}` | Get user |
+| POST | `/admin/users` | Create user |
+| PATCH | `/admin/users/{id}` | Update user |
+| DELETE | `/admin/users/{id}` | Delete user |
 
-## Requirements
+## Running Tests
 
-### Application Architecture
-
-- [X] Your code must be pushed to a project git repo on the cohort organization
-- [X] Your application must build and run
-- [X] Your application components must be loosely coupled, and exemplify a Service Oriented Architecture
-
-### SQL Database
-
-- [X] Your database must use MS SQL Server
-- [X] Your database must run inside of a docker container
-- [X] Your database should be in 3rd normal form
-- [X] Your database should include at least one many-to-many relationship
-- [X] Your database should be set up through an Entity Framework "Code-First" migration
-
-### API
-
-- [X] Your API must be written in C# for .NET
-- [X] Your API must use the ASP.NET framework
-- [X] Your API must exemplify the principles of REST
-- [X] Your API must implement the Repository pattern for data persistance (multiple namespaces, interface)
-- [X] Your API must implement SQL Server and Entity Framework Core to provide data persistance
-- [X] Your API should fulfill all common CRUD functions
-- [X] Your API should include proper exception handling
-- [X] Your API should include logging with Serilog
-- [X] Your API should include validation for any data being handled
-- [ ] Your API should include at least 50% unit test coverage
-  - To run: `dotnet test --collect:"XPlat Code Coverage" --results-directory ./CodeCoverage`
-  - To generate report: `reportgenerator -reports:./CodeCoverage/**/*.cobertura.xml -targetdir:./CodeCoverage/Report -reporttypes:Html`
-- [X] **Your API must implement an HTTP request to another API**
-- [X] **Your API must provide a cookie to the client**
-
-### Frontend
-
-- [X] Your frontend must be written in "vanilla JavaScript", with HTML5, CSS3, and JavaScript
-- [X] Your frontend must interact with your API for data persistence
-- [X] Your frontend may use the React library.
-    - [X] If you choose to use React, your frontend must include at least three components, with at least one nested component. (At least one parent-child relationship, and at least one other unrelated component).
-    - [X] Your components should include at least one component that implements `useState`.
-    - [ ] Your components should include at least one component with props.
-    - [X] Your components should include at least one component that implements the `Context` hook.
-- [X] Your frontend __may__ be built on the Node.js or Next.js frameworks.
-
-### Non-Functional Requiremnts
-
-- [X] Your project team should select a Team Lead to organize the development team efforts
-- [X] Your project should include a Project Description document which details:
-    - [X] a description of the project
-    - [X] at least five user stories for your applicaton
-    - [X] a wireframe diagram of the UI
-    - [X] an ERD (Entity Relationship Diagram) of the Database
-    - [X] unit test coverage reporting
-    - [X] API endpoint documentation
-- [X] Your project team should conduct a daily stand-up meeting
-    - [ ] meeting notes should be kept to record development progress
-
-### Project Presentation
-
-- Project presentation will be done on Friday 10/10 afternoon.
-- You should demo the application functionality by completing the planned user stories
-- Your presentation should be about 10 minutes long, no longer than 15 minutes (at 20 min, you will be cut off so that there is time for everyone to present)
-
-## ERD
-
-![ERD](erdmk2.png)
-
-## Wireframe
-
-![Wireframe](wireframemk1.png)
+```bash
+dotnet test
+```
